@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>英文單字聽音射擊</title>
+  <style>
+    :root {
+      --ink: #f7f1df;
+      --muted: #b9c4b3;
+      --panel: #172f30;
+      --panel-2: #0f2325;
+      --line: rgba(247, 241, 223, 0.18);
+      --lime: #b7ef5f;
+      --amber: #ffb84a;
+      --red: #ff5f56;
+      --cyan: #59d8ff;
+      --shadow: rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      font-family: "Trebuchet MS", "Noto Sans TC", Arial, sans-serif;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(89, 216, 255, 0.16), transparent 26rem),
+        linear-gradient(145deg, #0b1719 0%, #173235 58%, #101819 100%);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .shell {
+      width: min(1080px, 100vw);
+      min-height: min(760px, 100vh);
+      padding: clamp(14px, 2.4vw, 28px);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: end;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(28px, 5vw, 62px);
+      font-weight: 700;
+      letter-spacing: 0;
+      line-height: 0.95;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: clamp(13px, 2vw, 16px);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(72px, 1fr));
+      gap: 8px;
+      min-width: min(430px, 100%);
+    }
+
+    .right-rail {
+      display: grid;
+      gap: 8px;
+      justify-items: end;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      background: rgba(15, 35, 37, 0.76);
+      padding: 10px 12px;
+      box-shadow: 0 10px 24px var(--shadow);
+    }
+
+    .stat > span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 3px;
+      color: var(--ink);
+      font-size: 24px;
+      line-height: 1;
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    .stage-wrap {
+      position: relative;
+      min-height: 420px;
+      border: 1px solid var(--line);
+      background:
+        linear-gradient(rgba(247, 241, 223, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(247, 241, 223, 0.035) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(21, 51, 54, 0.96), rgba(6, 16, 18, 0.96));
+      background-size: 42px 42px, 42px 42px, auto;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 22px 44px var(--shadow);
+    }
+
+    #stage {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .ground {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 52px;
+      border-top: 1px solid rgba(183, 239, 95, 0.45);
+      background: linear-gradient(180deg, rgba(183, 239, 95, 0.05), rgba(183, 239, 95, 0.14));
+    }
+
+    .turret {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      width: 92px;
+      height: 24px;
+      transform: translateX(-50%);
+      border: 1px solid rgba(247, 241, 223, 0.38);
+      background: #0c1718;
+    }
+
+    .turret::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 20px;
+      width: 10px;
+      height: 38px;
+      transform: translateX(-50%);
+      background: var(--lime);
+      box-shadow: 0 0 18px rgba(183, 239, 95, 0.65);
+    }
+
+    .word {
+      position: absolute;
+      min-width: 54px;
+      padding: 8px 12px;
+      text-align: center;
+      color: var(--ink);
+      font: 800 clamp(18px, 3vw, 28px) / 1 Consolas, "Courier New", monospace;
+      border: 1px solid rgba(255, 184, 74, 0.6);
+      background: rgba(18, 24, 19, 0.88);
+      box-shadow: 0 0 0 2px rgba(255, 184, 74, 0.06), 0 14px 30px rgba(0, 0, 0, 0.28);
+      white-space: nowrap;
+      user-select: none;
+      cursor: crosshair;
+      transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+    }
+
+    .word:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(89, 216, 255, 0.14), 0 0 22px rgba(89, 216, 255, 0.22);
+    }
+
+    .word.correct {
+      border-color: var(--lime);
+      box-shadow: 0 0 0 2px rgba(183, 239, 95, 0.12), 0 0 22px rgba(183, 239, 95, 0.24);
+    }
+
+    .word.wrong {
+      border-color: var(--red);
+      color: var(--red);
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 2px rgba(255, 95, 86, 0.16), 0 0 22px rgba(255, 95, 86, 0.28);
+    }
+
+    .miss {
+      animation: missFlash 260ms ease-out;
+    }
+
+    .beam {
+      position: absolute;
+      width: 3px;
+      transform-origin: bottom;
+      background: linear-gradient(180deg, transparent, var(--cyan), var(--lime));
+      box-shadow: 0 0 16px rgba(89, 216, 255, 0.85);
+      pointer-events: none;
+      animation: beam 160ms ease-out forwards;
+    }
+
+    .burst {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border: 2px solid var(--amber);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      animation: burst 260ms ease-out forwards;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr minmax(220px, 360px);
+      gap: 12px;
+      align-items: center;
+    }
+
+    .mission-card {
+      border: 1px solid var(--line);
+      background: rgba(15, 35, 37, 0.86);
+      padding: 12px;
+      display: grid;
+      gap: 9px;
+    }
+
+    .mission-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .mission-status {
+      border: 1px solid rgba(247, 241, 223, 0.3);
+      padding: 10px 12px;
+      background: #071214;
+      display: grid;
+      align-content: center;
+    }
+
+    .mission-status span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .mission-status strong {
+      margin-top: 3px;
+      font: 800 18px / 1 Consolas, "Courier New", monospace;
+    }
+
+    button {
+      min-height: 48px;
+      border: 1px solid rgba(247, 241, 223, 0.25);
+      border-radius: 0;
+      padding: 0 18px;
+      color: #081213;
+      background: var(--lime);
+      cursor: pointer;
+      font: 800 15px / 1 "Trebuchet MS", "Noto Sans TC", Arial, sans-serif;
+    }
+
+    button:hover {
+      filter: brightness(1.06);
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgba(89, 216, 255, 0.5);
+      outline-offset: 2px;
+    }
+
+    .sound-button {
+      min-height: 38px;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 12px;
+      color: var(--ink);
+      background: rgba(15, 35, 37, 0.86);
+      box-shadow: 0 10px 24px var(--shadow);
+    }
+
+    .sound-button:hover {
+      filter: none;
+      border-color: rgba(183, 239, 95, 0.72);
+    }
+
+    .sound-button.is-muted {
+      color: var(--muted);
+      border-color: rgba(255, 95, 86, 0.42);
+    }
+
+    .sound-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.58;
+    }
+
+    .voice-mark {
+      display: inline-grid;
+      place-items: center;
+      width: 20px;
+      height: 18px;
+      color: #081213;
+      background: var(--cyan);
+      font: 900 13px / 1 Consolas, "Courier New", monospace;
+    }
+
+    .sound-button.is-muted .voice-mark {
+      color: #081213;
+      background: var(--red);
+    }
+
+    .speaker {
+      position: relative;
+      width: 20px;
+      height: 16px;
+      display: inline-block;
+    }
+
+    .speaker::before {
+      content: "";
+      position: absolute;
+      left: 1px;
+      top: 5px;
+      width: 7px;
+      height: 6px;
+      background: currentColor;
+    }
+
+    .speaker::after {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 2px;
+      width: 11px;
+      height: 12px;
+      border: 2px solid currentColor;
+      border-left: 0;
+      border-radius: 0 14px 14px 0;
+    }
+
+    .sound-button.is-muted .speaker {
+      color: var(--red);
+    }
+
+    .sound-button.is-muted .speaker::after {
+      width: 18px;
+      height: 2px;
+      left: 1px;
+      top: 7px;
+      border: 0;
+      background: currentColor;
+      transform: rotate(-35deg);
+    }
+
+    .meter {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+    }
+
+    .meter i {
+      height: 10px;
+      background: rgba(247, 241, 223, 0.14);
+    }
+
+    .meter i.used {
+      background: var(--red);
+    }
+
+    .tip {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      z-index: 5;
+      background: rgba(4, 10, 11, 0.78);
+      padding: 18px;
+    }
+
+    .modal {
+      width: min(460px, 100%);
+      border: 1px solid rgba(247, 241, 223, 0.24);
+      background: #102527;
+      padding: clamp(18px, 4vw, 30px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(32px, 8vw, 58px);
+      line-height: 0.92;
+      letter-spacing: 0;
+    }
+
+    .modal p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .results {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .result {
+      border: 1px solid var(--line);
+      padding: 10px;
+    }
+
+    .result > span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .result strong {
+      display: block;
+      margin-top: 4px;
+      font: 800 24px / 1 Consolas, "Courier New", monospace;
+    }
+
+    @keyframes beam {
+      to { opacity: 0; transform: scaleY(0.55); }
+    }
+
+    @keyframes burst {
+      to { opacity: 0; transform: translate(-50%, -50%) scale(1.55); }
+    }
+
+    @keyframes missFlash {
+      0%, 100% { filter: none; }
+      50% { filter: drop-shadow(0 0 18px var(--red)); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .beam,
+      .burst,
+      .miss {
+        animation: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      body {
+        overflow: auto;
+      }
+
+      .shell {
+        min-height: 100vh;
+      }
+
+      .topbar,
+      .hud {
+        grid-template-columns: 1fr;
+      }
+
+      .right-rail,
+      .controls {
+        justify-items: stretch;
+        justify-content: stretch;
+      }
+
+      .sound-button {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+        min-width: 0;
+      }
+
+      .stage-wrap {
+        min-height: 54vh;
+      }
+
+      .word {
+        min-width: 46px;
+        padding: 7px 9px;
+        font-size: 16px;
+      }
+
+      .mission-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <h1>Word Blaster</h1>
+        <p class="subtitle">聽到英文單字後，點擊正確的下落單字射擊。</p>
+      </div>
+      <div class="right-rail">
+        <div class="controls">
+          <button id="soundButton" class="sound-button" type="button" aria-pressed="false" title="切換背景音樂">
+            <span class="speaker" aria-hidden="true"></span>
+            <span id="soundLabel">音樂開</span>
+          </button>
+          <button id="speechButton" class="sound-button" type="button" aria-pressed="false" title="切換英文發音">
+            <span class="voice-mark" aria-hidden="true">A</span>
+            <span id="speechLabel">發音開</span>
+          </button>
+        </div>
+        <section class="stats" aria-label="遊戲狀態">
+          <div class="stat"><span>分數</span><strong id="score">0</strong></div>
+          <div class="stat"><span>失誤</span><strong><span id="misses">0</span>/10</strong></div>
+          <div class="stat"><span>關卡</span><strong id="level">1</strong></div>
+          <div class="stat"><span>連擊</span><strong id="streak">0</strong></div>
+        </section>
+      </div>
+    </header>
+
+    <section class="stage-wrap" id="stageWrap" aria-label="遊戲區">
+      <div id="stage"></div>
+      <div class="ground"></div>
+      <div class="turret" aria-hidden="true"></div>
+      <div class="overlay" id="overlay">
+        <div class="modal">
+          <h2 id="overlayTitle">準備發射</h2>
+          <p id="overlayText">從 2-3 個字母開始。分數越高，單字越長、選項越多、下落速度也會慢慢變快。</p>
+          <div class="results" id="results" hidden>
+            <div class="result"><span>分數</span><strong id="finalScore">0</strong></div>
+            <div class="result"><span>最高連擊</span><strong id="bestStreak">0</strong></div>
+            <div class="result"><span>關卡</span><strong id="finalLevel">1</strong></div>
+          </div>
+          <button id="startButton" type="button">開始遊戲</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="hud">
+      <section class="mission-card">
+        <div class="mission-row">
+          <div class="mission-status">
+            <span>聽音射擊</span>
+            <strong id="roundLabel">第 0 題</strong>
+          </div>
+          <button id="replayButton" type="button">重播單字</button>
+        </div>
+        <div class="meter" id="missMeter" aria-label="失誤量表"></div>
+      </section>
+      <div class="tip">提示：聽到單字後，點擊畫面中相同的英文單字。後期會出現更長、更容易混淆的單字。</div>
+    </footer>
+  </main>
+  <script>
+    const stage = document.getElementById("stage");
+    const stageWrap = document.getElementById("stageWrap");
+    const scoreEl = document.getElementById("score");
+    const missesEl = document.getElementById("misses");
+    const levelEl = document.getElementById("level");
+    const streakEl = document.getElementById("streak");
+    const replayButton = document.getElementById("replayButton");
+    const roundLabel = document.getElementById("roundLabel");
+    const startButton = document.getElementById("startButton");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayText = document.getElementById("overlayText");
+    const results = document.getElementById("results");
+    const finalScoreEl = document.getElementById("finalScore");
+    const bestStreakEl = document.getElementById("bestStreak");
+    const finalLevelEl = document.getElementById("finalLevel");
+    const missMeter = document.getElementById("missMeter");
+    const soundButton = document.getElementById("soundButton");
+    const soundLabel = document.getElementById("soundLabel");
+    const speechButton = document.getElementById("speechButton");
+    const speechLabel = document.getElementById("speechLabel");
+
+    const wordBank = [
+      ["an", "as", "at", "be", "by", "go", "he", "if", "in", "is", "it", "me", "my", "no", "of", "on", "or", "so", "to", "up", "we"],
+      ["ant", "bag", "box", "bus", "cat", "cup", "dog", "egg", "fox", "hat", "jam", "key", "map", "pen", "run", "sun", "tea", "toy", "web", "yes"],
+      ["bird", "book", "cake", "desk", "fish", "game", "hand", "jump", "kind", "king", "moon", "rain", "ship", "shop", "star", "tree", "word"],
+      ["apple", "beach", "chair", "dream", "green", "light", "plant", "queen", "river", "sheep", "smile", "train", "water"],
+      ["bright", "circle", "flower", "market", "planet", "rocket", "school", "silver", "spring", "typing", "window", "yellow"],
+      ["airport", "blanket", "chicken", "diamond", "evening", "forest", "garden", "morning", "picture", "teacher"],
+      ["birthday", "building", "computer", "elephant", "favorite", "hospital", "language", "mountain", "practice", "umbrella"],
+      ["beautiful", "breakfast", "dangerous", "different", "education", "important", "listening", "question", "sentence", "vegetable"]
+    ];
+
+    const maxMisses = 10;
+    const maxLevel = wordBank.length * 2 - 1;
+    let words = [];
+    let score = 0;
+    let misses = 0;
+    let streak = 0;
+    let bestStreak = 0;
+    let level = 1;
+    let running = false;
+    let target = null;
+    let lastFrame = 0;
+    let roundNumber = 0;
+    let roundActive = false;
+    let animationId = 0;
+    let musicMuted = false;
+    let audioAvailable = true;
+    let musicContext = null;
+    let musicGain = null;
+    let musicPlaying = false;
+    let musicTimer = 0;
+    let musicStep = 0;
+    let speechMuted = false;
+    let speechVoice = null;
+    const speechAvailable = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+    const musicVolume = 0.24;
+    const musicDuckedVolume = 0.08;
+    const melodyPattern = [0, 3, 7, 10, 12, 10, 7, 3, 5, 8, 12, 15, 17, 15, 12, 8];
+
+    for (let i = 0; i < maxMisses; i += 1) {
+      missMeter.appendChild(document.createElement("i"));
+    }
+
+    function resetGame() {
+      words.forEach((word) => word.el.remove());
+      words = [];
+      score = 0;
+      misses = 0;
+      streak = 0;
+      bestStreak = 0;
+      level = 1;
+      target = null;
+      roundNumber = 0;
+      roundActive = false;
+      lastFrame = 0;
+      results.hidden = true;
+      updateHud();
+    }
+
+    function startGame() {
+      resetGame();
+      running = true;
+      overlay.style.display = "none";
+      replayButton.focus();
+      playMusic();
+      startRound();
+      cancelAnimationFrame(animationId);
+      animationId = requestAnimationFrame(loop);
+    }
+
+    function endGame() {
+      running = false;
+      cancelAnimationFrame(animationId);
+      pauseMusic();
+      stopSpeech();
+      finalScoreEl.textContent = score;
+      bestStreakEl.textContent = bestStreak;
+      finalLevelEl.textContent = level;
+      overlayTitle.textContent = "GAME OVER";
+      overlayText.textContent = "失誤已達 10 次。按重新開始再聽一次、射一次。";
+      startButton.textContent = "重新開始";
+      results.hidden = false;
+      overlay.style.display = "grid";
+    }
+
+    function playMusic() {
+      if (musicMuted || !audioAvailable) return;
+      try {
+        ensureMusicContext();
+        musicContext.resume();
+        if (!musicPlaying) {
+          musicPlaying = true;
+          scheduleMusicLoop();
+        }
+      } catch (error) {
+        audioAvailable = false;
+        updateSoundButton("無法播放");
+      }
+    }
+
+    function pauseMusic() {
+      musicPlaying = false;
+      clearTimeout(musicTimer);
+      setMusicGain(0.0001);
+    }
+
+    function setMusicMuted(nextMuted) {
+      musicMuted = nextMuted;
+      if (musicMuted) {
+        pauseMusic();
+      } else if (running) {
+        playMusic();
+      }
+      updateSoundButton();
+    }
+
+    function updateSoundButton(forcedLabel) {
+      soundButton.classList.toggle("is-muted", musicMuted || !audioAvailable);
+      soundButton.setAttribute("aria-pressed", String(musicMuted));
+      soundButton.title = musicMuted ? "開啟背景音樂" : "靜音背景音樂";
+      soundLabel.textContent = forcedLabel || (musicMuted ? "音樂關" : "音樂開");
+    }
+
+    function ensureMusicContext() {
+      if (musicContext) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        audioAvailable = false;
+        throw new Error("AudioContext unavailable");
+      }
+      musicContext = new AudioContextClass();
+      musicGain = musicContext.createGain();
+      musicGain.gain.value = musicVolume;
+      musicGain.connect(musicContext.destination);
+    }
+
+    function setMusicGain(value) {
+      if (!musicContext || !musicGain) return;
+      const now = musicContext.currentTime;
+      musicGain.gain.cancelScheduledValues(now);
+      musicGain.gain.setTargetAtTime(value, now, 0.05);
+    }
+
+    function noteToFrequency(semitone, octaveOffset = 0) {
+      return 196 * Math.pow(2, (semitone + octaveOffset * 12) / 12);
+    }
+
+    function playTone(frequency, startTime, duration, type, volume) {
+      if (!musicContext || !musicGain) return;
+      const oscillator = musicContext.createOscillator();
+      const gain = musicContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, startTime);
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(volume, startTime + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+      oscillator.connect(gain);
+      gain.connect(musicGain);
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration + 0.04);
+    }
+
+    function scheduleMusicLoop() {
+      if (!musicPlaying || !musicContext) return;
+      setMusicGain(musicVolume);
+      const beat = 60 / Math.min(142, 104 + level * 3);
+      const start = musicContext.currentTime + 0.05;
+      for (let i = 0; i < 8; i += 1) {
+        const step = musicStep + i;
+        const note = melodyPattern[step % melodyPattern.length];
+        const time = start + i * beat * 0.5;
+        playTone(noteToFrequency(note, 1), time, beat * 0.28, "triangle", 0.085);
+        if (i % 2 === 0) {
+          playTone(noteToFrequency((step % 4) * 3, -1), time, beat * 0.42, "sine", 0.07);
+        }
+      }
+      musicStep += 8;
+      musicTimer = setTimeout(scheduleMusicLoop, beat * 4 * 1000);
+    }
+
+    function duckMusic() {
+      setMusicGain(musicDuckedVolume);
+    }
+
+    function restoreMusic() {
+      if (!musicMuted && musicPlaying) setMusicGain(musicVolume);
+    }
+
+    function loadSpeechVoice() {
+      if (!speechAvailable) return;
+      const voices = window.speechSynthesis.getVoices();
+      speechVoice = voices.find((voice) => /^en[-_]/i.test(voice.lang) && /female|samantha|zira|google/i.test(voice.name))
+        || voices.find((voice) => /^en[-_]/i.test(voice.lang))
+        || voices[0]
+        || null;
+    }
+
+    function speakWord(text) {
+      if (speechMuted || !speechAvailable || !text) return;
+      loadSpeechVoice();
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = speechVoice ? speechVoice.lang : "en-US";
+      utterance.rate = 0.86;
+      utterance.pitch = 1.04;
+      utterance.volume = 1;
+      if (speechVoice) utterance.voice = speechVoice;
+      if (!musicMuted && musicPlaying) duckMusic();
+      utterance.onend = () => {
+        restoreMusic();
+      };
+      utterance.onerror = () => {
+        restoreMusic();
+      };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function stopSpeech() {
+      if (speechAvailable) window.speechSynthesis.cancel();
+    }
+
+    function setSpeechMuted(nextMuted) {
+      speechMuted = nextMuted;
+      if (speechMuted) stopSpeech();
+      updateSpeechButton();
+    }
+
+    function updateSpeechButton() {
+      if (!speechAvailable) {
+        speechButton.disabled = true;
+        speechButton.classList.add("is-muted");
+        speechButton.setAttribute("aria-pressed", "true");
+        speechButton.title = "這個瀏覽器不支援英文發音";
+        speechLabel.textContent = "發音不可用";
+        return;
+      }
+      speechButton.disabled = false;
+      speechButton.classList.toggle("is-muted", speechMuted);
+      speechButton.setAttribute("aria-pressed", String(speechMuted));
+      speechButton.title = speechMuted ? "開啟英文發音" : "關閉英文發音";
+      speechLabel.textContent = speechMuted ? "發音關" : "發音開";
+    }
+
+    function getPool() {
+      const maxIndex = Math.min(wordBank.length - 1, Math.floor((level - 1) / 2) + 1);
+      return wordBank.slice(0, maxIndex + 1).flat();
+    }
+
+    function getFallSpeed() {
+      const gradualRamp = score * 0.55 + streak * 0.75;
+      const levelRamp = level * 4.5;
+      return Math.min(126, 30 + levelRamp + gradualRamp + Math.random() * 7);
+    }
+
+    function getChoiceLimit() {
+      if (stage.clientWidth < 430) return 3;
+      if (stage.clientWidth < 620) return 4;
+      return 6;
+    }
+
+    function shuffle(items) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function clearWords() {
+      words.forEach((word) => word.el.remove());
+      words = [];
+      target = null;
+    }
+
+    function pickChoices(pool, targetText) {
+      const choiceCount = Math.min(getChoiceLimit(), 3 + Math.floor((level - 1) / 3));
+      const similarWords = shuffle(pool.filter((word) => word !== targetText && Math.abs(word.length - targetText.length) <= 1));
+      const otherWords = shuffle(pool.filter((word) => word !== targetText && Math.abs(word.length - targetText.length) > 1));
+      const decoys = [...similarWords, ...otherWords].slice(0, choiceCount - 1);
+      return shuffle([targetText, ...decoys]);
+    }
+
+    function startRound() {
+      if (!running) return;
+      clearWords();
+      const pool = getPool();
+      const text = pool[Math.floor(Math.random() * pool.length)];
+      const choices = pickChoices(pool, text);
+      const stageWidth = stage.clientWidth;
+      const laneWidth = stageWidth / choices.length;
+
+      roundNumber += 1;
+      roundActive = true;
+
+      choices.forEach((choice, index) => {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "word";
+        el.textContent = choice;
+        el.setAttribute("aria-label", `shoot ${choice}`);
+        stage.appendChild(el);
+
+        const center = laneWidth * index + laneWidth / 2;
+        const jitter = (Math.random() - 0.5) * Math.min(38, laneWidth * 0.26);
+        const left = Math.max(8, Math.min(stageWidth - el.offsetWidth - 8, center - el.offsetWidth / 2 + jitter));
+        const speed = getFallSpeed();
+        const word = {
+          el,
+          text: choice,
+          left,
+          top: -46 - Math.random() * 30,
+          speed,
+          isTarget: choice === text
+        };
+        el.style.left = `${word.left}px`;
+        el.style.top = `${word.top}px`;
+        el.addEventListener("click", () => handleShot(word));
+        words.push(word);
+        if (word.isTarget) target = word;
+      });
+
+      updateHud();
+      setTimeout(() => speakTarget(), 180);
+    }
+
+    function loop(timestamp) {
+      if (!running) return;
+      if (!lastFrame) lastFrame = timestamp;
+      const delta = Math.min(48, timestamp - lastFrame);
+      lastFrame = timestamp;
+
+      moveWords(delta / 1000);
+      animationId = requestAnimationFrame(loop);
+    }
+
+    function moveWords(seconds) {
+      const bottom = stage.clientHeight - 56;
+      for (let i = words.length - 1; i >= 0; i -= 1) {
+        const word = words[i];
+        word.top += word.speed * seconds;
+        word.el.style.top = `${word.top}px`;
+
+        if (word.top + word.el.offsetHeight >= bottom) {
+          if (word.isTarget) {
+            missTarget();
+            return;
+          }
+          word.el.remove();
+          words.splice(i, 1);
+        }
+      }
+    }
+
+    function registerMiss() {
+      misses += 1;
+      score = Math.max(0, score - 1);
+      streak = 0;
+      stageWrap.classList.remove("miss");
+      void stageWrap.offsetWidth;
+      stageWrap.classList.add("miss");
+      updateHud();
+      if (misses >= maxMisses) {
+        endGame();
+        return false;
+      }
+      return true;
+    }
+
+    function missTarget() {
+      if (!roundActive) return;
+      roundActive = false;
+      if (target) target.el.classList.add("wrong");
+      const canContinue = registerMiss();
+      setTimeout(() => {
+        clearWords();
+        if (canContinue) startRound();
+      }, 380);
+    }
+
+    function speakTarget() {
+      if (!running || !target) return;
+      speakWord(target.text);
+    }
+
+    function handleShot(word) {
+      if (!running || !roundActive) return;
+      if (word.isTarget) {
+        completeWord(word);
+        return;
+      }
+      word.el.classList.add("wrong");
+      fireAt(word);
+      word.el.disabled = true;
+      const canContinue = registerMiss();
+      setTimeout(() => {
+        word.el.remove();
+        words = words.filter((item) => item !== word);
+      }, 220);
+      if (!canContinue) roundActive = false;
+    }
+
+    function fireAt(word) {
+      const stageBox = stage.getBoundingClientRect();
+      const wordBox = word.el.getBoundingClientRect();
+      const startX = stage.clientWidth / 2;
+      const startY = stage.clientHeight - 54;
+      const endX = wordBox.left - stageBox.left + wordBox.width / 2;
+      const endY = wordBox.top - stageBox.top + wordBox.height / 2;
+      const dx = endX - startX;
+      const dy = endY - startY;
+      const length = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx) + Math.PI / 2;
+
+      const beam = document.createElement("div");
+      beam.className = "beam";
+      beam.style.height = `${length}px`;
+      beam.style.left = `${startX}px`;
+      beam.style.top = `${startY - length}px`;
+      beam.style.transform = `rotate(${angle}rad)`;
+      stage.appendChild(beam);
+      setTimeout(() => beam.remove(), 180);
+
+      const burst = document.createElement("div");
+      burst.className = "burst";
+      burst.style.left = `${endX}px`;
+      burst.style.top = `${endY}px`;
+      stage.appendChild(burst);
+      setTimeout(() => burst.remove(), 280);
+    }
+
+    function completeWord(word) {
+      if (!roundActive) return;
+      roundActive = false;
+      word.el.classList.add("correct");
+      fireAt(word);
+      score += 1;
+      streak += 1;
+      bestStreak = Math.max(bestStreak, streak);
+      level = Math.min(maxLevel, 1 + Math.floor(score / 4));
+      updateHud();
+      setTimeout(() => {
+        clearWords();
+        startRound();
+      }, 360);
+    }
+
+    function updateHud() {
+      scoreEl.textContent = score;
+      missesEl.textContent = misses;
+      levelEl.textContent = level;
+      streakEl.textContent = streak;
+      roundLabel.textContent = `第 ${roundNumber} 題`;
+      replayButton.disabled = !running || !target;
+      [...missMeter.children].forEach((bar, index) => {
+        bar.classList.toggle("used", index < misses);
+      });
+    }
+
+    replayButton.addEventListener("click", () => {
+      speakTarget();
+      replayButton.focus();
+    });
+
+    soundButton.addEventListener("click", () => {
+      if (!audioAvailable) return;
+      setMusicMuted(!musicMuted);
+      replayButton.focus();
+    });
+
+    speechButton.addEventListener("click", () => {
+      if (!speechAvailable) return;
+      setSpeechMuted(!speechMuted);
+      replayButton.focus();
+    });
+
+    if (speechAvailable) {
+      loadSpeechVoice();
+      window.speechSynthesis.onvoiceschanged = loadSpeechVoice;
+    }
+
+    startButton.addEventListener("click", startGame);
+
+    window.addEventListener("keydown", (event) => {
+      if (!running && event.key === "Enter") {
+        startGame();
+        return;
+      }
+      if (running && (event.key === " " || event.key.toLowerCase() === "r")) {
+        event.preventDefault();
+        speakTarget();
+      }
+    });
+
+    updateHud();
+    updateSoundButton();
+    updateSpeechButton();
+  </script>
+</body>
+</html>
